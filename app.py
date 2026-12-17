@@ -1,3 +1,4 @@
+import html
 import os
 import urllib.parse
 import pandas as pd
@@ -26,6 +27,15 @@ BRAND_MAP = {
     "ETC": "자가상표",
     "E1G": "E1",
     "SKG": "SK가스",
+}
+
+BRAND_BADGE = {
+    "S-OIL": ("#FFF2C6", "#8A6800", "#EED482"),
+    "GS칼텍스": ("#DFF5F2", "#146861", "#A8DFD9"),
+    "HD현대오일뱅크": ("#FBE8DE", "#9E4627", "#EDC3AE"),
+    "SK에너지": ("#FCE6E6", "#9E2828", "#F0BABA"),
+    "자영알뜰": ("#EBF3E4", "#3B611F", "#C5DBA8"),
+    "농협알뜰": ("#EBF3E4", "#3B611F", "#C5DBA8"),
 }
 
 PROD_MAP = {
@@ -125,33 +135,83 @@ try:
     df = fetch_stations(api_key, sigun_code, prodcd, cnt)
     prod_name = PROD_MAP[prodcd]
 
-    st.markdown(f"## ⛽ {sigun_name} {prod_name} 최저가")
-    st.caption(f"{sigun_name} ({sigun_code}) · {prod_name} · 최저가순 {len(df)}곳")
-
     if df.empty:
         st.warning(f"{sigun_name}({sigun_code}) 조건으로 조회된 주유소 데이터가 없습니다.")
         st.stop()
 
-    c1, c2, c3 = st.columns(3)
-    c1.metric("🏆 최저가 주유소", str(df.iloc[0]["주유소명"]))
-    c2.metric("💰 최저 가격", f"{int(df['가격(원/L)'].min()):,}원")
-    c3.metric("📊 평균 가격", f"{df['가격(원/L)'].mean():,.1f}원")
+    hero_title = html.escape(f"⛽ {sigun_name} {prod_name} 최저가")
+    hero_sub = html.escape(f"{sigun_name} ({sigun_code}) · {prod_name} · 최저가순 {len(df)}곳")
+    min_name = html.escape(str(df.iloc[0]["주유소명"]))
+    min_price = html.escape(f"{int(df['가격(원/L)'].min()):,}원")
+    avg_price = html.escape(f"{df['가격(원/L)'].mean():,.1f}원")
 
-    st.divider()
-
+    cards_parts = []
     for idx, row in df.iterrows():
         rank = idx + 1
-        medal = {1: "🥇", 2: "🥈", 3: "🥉"}.get(rank, f"**{rank}위**")
-        price_str = f"{int(row['가격(원/L)']):,}원" + (" / L" if rank == 1 else "")
+        rank_html = {1: "🥇", 2: "🥈", 3: "🥉"}.get(rank, f"<span>{rank}</span>")
+        name = html.escape(str(row["주유소명"]))
+        brand = str(row["상표"])
+        brand_esc = html.escape(brand)
+        bg, fg, bd = BRAND_BADGE.get(brand, ("#F2ECE2", "#594D40", "#DFD4C3"))
+        price_num = html.escape(f"{int(row['가격(원/L)']):,}원")
+        unit_html = '<span class="unit"> / L</span>' if rank == 1 else ""
+        map_url = html.escape(str(row["구글지도"]), quote=True)
 
-        with st.container(border=True):
-            left, right = st.columns([2.3, 1])
-            with left:
-                st.markdown(f"{medal} **{row['주유소명']}**")
-                st.caption(f"🏷️ {row['상표']}")
-            with right:
-                st.markdown(f"**{price_str}**")
-                st.link_button("📍 구글지도 보기", row["구글지도"], use_container_width=True)
+        cards_parts.append(
+            f'<div class="card">'
+            f'<div class="rank">{rank_html}</div>'
+            f'<div class="info">'
+            f'<div class="name">{name}</div>'
+            f'<span class="badge" style="background:{bg};color:{fg};border-color:{bd};">{brand_esc}</span>'
+            f'</div>'
+            f'<div class="right">'
+            f'<div class="price">{price_num}{unit_html}</div>'
+            f'<a class="map-link" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 구글지도 보기</a>'
+            f'</div>'
+            f'</div>'
+        )
+
+    full_ui_html = (
+        '<style>'
+        'body { margin: 0; padding: 4px 2px 12px 2px; background: transparent; '
+        'font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2D2620; }'
+        '.hero { background: linear-gradient(135deg, #FCEAD2 0%, #F7DFC0 100%); '
+        'border: 1px solid #EED4B2; border-radius: 20px; padding: 16px 18px; margin-bottom: 12px; '
+        'box-shadow: 0 4px 12px rgba(120, 92, 58, 0.08); }'
+        '.hero h1 { margin: 0 0 4px 0; font-size: 1.25rem; line-height: 1.3; color: #3A2E23; word-break: keep-all; }'
+        '.hero p { margin: 0; font-size: 0.8rem; color: #786552; }'
+        '.stats { display: grid; grid-template-columns: 1.2fr 0.9fr 0.9fr; gap: 8px; margin-bottom: 14px; }'
+        '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 11px 8px; '
+        'text-align: center; box-shadow: 0 3px 10px rgba(90, 72, 52, 0.05); }'
+        '.stat-k { font-size: 0.7rem; color: #8A7A68; font-weight: 700; margin-bottom: 4px; }'
+        '.stat-v { font-size: 0.92rem; font-weight: 800; color: #2D2620; line-height: 1.25; word-break: keep-all; }'
+        '.stat-v.hot { color: #D96B43; }'
+        '.card { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 18px; padding: 13px 14px; '
+        'margin-bottom: 10px; display: flex; align-items: center; gap: 10px; '
+        'box-shadow: 0 4px 12px rgba(90, 72, 52, 0.05); }'
+        '.rank { width: 30px; min-width: 30px; text-align: center; font-size: 1.2rem; font-weight: 800; color: #7C6D5C; }'
+        '.info { flex: 1; min-width: 0; }'
+        '.name { font-size: 0.95rem; font-weight: 800; color: #2D2620; margin-bottom: 5px; '
+        'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }'
+        '.badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; '
+        'border-radius: 999px; border: 1px solid transparent; }'
+        '.right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }'
+        '.price { font-size: 1rem; font-weight: 800; color: #D96B43; }'
+        '.unit { font-size: 0.72rem; font-weight: 600; color: #C4785B; }'
+        '.map-link { display: inline-block; text-decoration: none; background: #F5EFE6; color: #483C2F; '
+        'border: 1px solid #E2D6C3; border-radius: 999px; padding: 4px 9px; font-size: 0.72rem; font-weight: 700; }'
+        '</style>'
+        f'<div class="hero"><h1>{hero_title}</h1><p>{hero_sub}</p></div>'
+        f'<div class="stats">'
+        f'<div class="stat"><div class="stat-k">🏆 최저가 주유소</div><div class="stat-v">{min_name}</div></div>'
+        f'<div class="stat"><div class="stat-k">💰 최저 가격</div><div class="stat-v hot">{min_price}</div></div>'
+        f'<div class="stat"><div class="stat-k">📊 평균 가격</div><div class="stat-v">{avg_price}</div></div>'
+        f'</div>'
+        + "".join(cards_parts)
+    )
+
+    estimated_height = 240 + len(df) * 86
+    st.components.v1.html(full_ui_html, height=estimated_height, scrolling=False)
 
     if st.button("🔄 정보 새로고침", use_container_width=True):
         st.cache_data.clear()
