@@ -29,7 +29,6 @@ BRAND_MAP = {
     "SKG": "SK가스",
 }
 
-# 상표별 웜 파스텔 배지 컬러 (배경, 글자색, 테두리)
 BRAND_STYLE = {
     "S-OIL": ("#FFF4CC", "#8A6D00", "#F3DC8A"),
     "GS칼텍스": ("#E3F7F5", "#146C65", "#AEE4DF"),
@@ -56,11 +55,9 @@ def get_saved_api_key() -> str:
     return os.getenv("OPINET_API_KEY", "").strip()
 
 
-# 웜 미니멀 Soft UI 스타일
 st.markdown(
     """
     <style>
-        /* 전체 배경 및 여백 */
         .stApp {
             background-color: #FAF7F2;
             color: #2D2620;
@@ -70,8 +67,6 @@ st.markdown(
             padding-bottom: 2.5rem;
             max-width: 520px;
         }
-
-        /* 상단 헤더 카드 */
         .hero-card {
             background: linear-gradient(135deg, #FCEAD2 0%, #F8E1C4 100%);
             border-radius: 20px;
@@ -91,8 +86,6 @@ st.markdown(
             color: #7A6754;
             margin: 0;
         }
-
-        /* 요약 지표 3칸 카드 */
         .summary-grid {
             display: grid;
             grid-template-columns: 1.15fr 0.95fr 0.95fr;
@@ -123,8 +116,6 @@ st.markdown(
         .summary-val.accent {
             color: #D96B43;
         }
-
-        /* 주유소 리스트 카드 */
         .station-card {
             background: #FFFFFF;
             border-radius: 18px;
@@ -141,3 +132,13 @@ st.markdown(
             min-width: 34px;
             text-align: center;
             font-size: 1.35rem;
+            font-weight: 800;
+            color: #7D6E5D;
+        }
+        .station-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .station-name {
+            font-size: 0.98rem;
+            font-weight
