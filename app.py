@@ -81,7 +81,8 @@ if not api_key:
 st.markdown(
     "<style>"
     ".stApp { background-color: #FAF7F2; color: #2D2620; }"
-    ".block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 520px; }"
+    ".block-container { padding-top: 3.1rem !important; padding-bottom: 2.2rem !important; max-width: 520px; }"
+    "[data-testid='stMarkdownContainer'] { overflow: visible !important; }"
     ".prod-bar {"
     "  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));"
     "  gap: 6px; margin: 10px 0 12px 0;"
@@ -102,6 +103,7 @@ st.markdown(
     "  border-radius: 14px; font-weight: 700;"
     "}"
     "@media (max-width: 380px) {"
+    "  .block-container { padding-top: 3.4rem !important; }"
     "  .prod-btn { font-size: 11px; padding: 0 2px; letter-spacing: -0.4px; }"
     "}"
     "</style>",
@@ -169,11 +171,11 @@ try:
 
     now_str = get_kst_now_str()
     st.markdown(
-        "<div style='padding:4px 0 6px 0;'>"
-        "<div style='font-size:1.38rem;line-height:1.45;color:#2D2620;font-weight:800;letter-spacing:-0.3px;'>⛽ 부천시 주유소 최저가</div>"
-        "<div style='font-size:0.76rem;line-height:1.4;color:#7A6754;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>"
+        "<div style='padding:6px 0 8px 0; overflow:visible;'>"
+        "<div style='font-size:1.38rem; line-height:1.5; color:#2D2620; font-weight:800; letter-spacing:-0.3px; overflow:visible;'>⛽ 부천시 주유소 최저가</div>"
+        "<div style='font-size:0.76rem; line-height:1.45; color:#7A6754; margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;'>"
         f"<span>📅 조회 기준: {html.escape(now_str)}</span>"
-        "<span style='background:#E2ECE5;color:#1E6B38;padding:2px 7px;border-radius:6px;font-weight:700;font-size:0.68rem;'>🔒 API 인증됨</span>"
+        "<span style='background:#E2ECE5; color:#1E6B38; padding:2px 7px; border-radius:6px; font-weight:700; font-size:0.68rem;'>🔒 API 인증됨</span>"
         "</div></div>",
         unsafe_allow_html=True,
     )
