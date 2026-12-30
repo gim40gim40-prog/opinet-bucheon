@@ -41,7 +41,7 @@ BRAND_BADGE = {
 }
 
 PROD_OPTIONS = [
-    ("B027", "보통휘발유"),
+    ("B027", "휘발유"),
     ("B034", "고급휘발유"),
     ("D047", "경유"),
     ("K015", "LPG"),
@@ -78,22 +78,27 @@ if not api_key:
     st.error("API 키가 설정되지 않았습니다. Streamlit Secrets에 OPINET_API_KEY를 추가해 주세요.")
     st.stop()
 
-# 모바일에서도 유종 버튼 4개가 한 줄로 유지되도록 고정
 st.markdown(
     "<style>"
     ".stApp { background-color: #FAF7F2; color: #2D2620; }"
-    ".block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 520px; }"
-    "[data-testid='stHorizontalBlock'] {"
-    "  display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;"
-    "  gap: 6px !important; align-items: stretch !important;"
+    ".block-container { padding-top: 0.9rem; padding-bottom: 2rem; max-width: 520px; }"
+    /* 유종 4버튼: 모바일에서도 4등분 한 줄 고정 */
+    ".prod-grid-anchor + div [data-testid='stHorizontalBlock'] {"
+    "  display: grid !important;"
+    "  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;"
+    "  gap: 5px !important;"
+    "  width: 100% !important;"
     "}"
-    "[data-testid='stHorizontalBlock'] > [data-testid='column'] {"
-    "  flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;"
+    ".prod-grid-anchor + div [data-testid='stHorizontalBlock'] > div {"
+    "  width: 100% !important; min-width: 0 !important; flex: none !important;"
     "}"
-    "[data-testid='stHorizontalBlock'] button {"
-    "  width: 100% !important; min-width: 0 !important; padding: 0.45rem 0.25rem !important;"
-    "  font-size: 0.72rem !important; font-weight: 700 !important; border-radius: 999px !important;"
-    "  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;"
+    "[class*='st-key-prod_'] button, [class*='st-key-prod_'] [data-testid='stBaseButton'] {"
+    "  width: 100% !important; min-width: 0 !important; max-width: 100% !important;"
+    "  height: 34px !important; min-height: 34px !important;"
+    "  padding: 0 4px !important; margin: 0 !important;"
+    "  font-size: 11.5px !important; line-height: 1 !important; letter-spacing: -0.4px !important;"
+    "  border-radius: 999px !important; white-space: nowrap !important;"
+    "  overflow: hidden !important; text-overflow: ellipsis !important;"
     "}"
     "div.stButton > button {"
     "  background-color: #FFFFFF; color: #4A3E31; border: 1px solid #E2D8C8;"
@@ -101,6 +106,11 @@ st.markdown(
     "}"
     "div.stButton > button[kind='primary'] {"
     "  background-color: #D96B43; color: #FFFFFF; border-color: #D96B43;"
+    "}"
+    "@media (max-width: 380px) {"
+    "  [class*='st-key-prod_'] button, [class*='st-key-prod_'] [data-testid='stBaseButton'] {"
+    "    font-size: 10.5px !important; padding: 0 2px !important; letter-spacing: -0.6px !important;"
+    "  }"
     "}"
     "</style>",
     unsafe_allow_html=True,
@@ -162,11 +172,11 @@ def fetch_stations(api_code: str, area_code: str, product_code: str, limit: int)
 try:
     now_str = get_kst_now_str()
     st.markdown(
-        "<div style='margin-top:4px;margin-bottom:8px;'>"
-        "<h2 style='margin:0;font-size:1.45rem;color:#2D2620;font-weight:800;'>⛽ 부천시 주유소 최저가</h2>"
-        f"<div style='font-size:0.78rem;color:#7A6754;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>"
+        "<div style='margin-top:2px;margin-bottom:8px;'>"
+        "<h2 style='margin:0;font-size:1.35rem;color:#2D2620;font-weight:800;'>⛽ 부천시 주유소 최저가</h2>"
+        "<div style='font-size:0.76rem;color:#7A6754;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>"
         f"<span>📅 조회 기준: {html.escape(now_str)}</span>"
-        "<span style='background:#E2ECE5;color:#1E6B38;padding:2px 6px;border-radius:6px;font-weight:700;font-size:0.7rem;'>🔒 API 인증됨</span>"
+        "<span style='background:#E2ECE5;color:#1E6B38;padding:2px 6px;border-radius:6px;font-weight:700;font-size:0.68rem;'>🔒 API 인증됨</span>"
         "</div></div>",
         unsafe_allow_html=True,
     )
@@ -174,12 +184,13 @@ try:
     if "selected_prod" not in st.session_state:
         st.session_state["selected_prod"] = "B034"
 
-    cols = st.columns(4)
+    st.markdown('<div class="prod-grid-anchor"></div>', unsafe_allow_html=True)
+    cols = st.columns(4, gap="small")
     for i, (p_code, p_label) in enumerate(PROD_OPTIONS):
         is_active = st.session_state["selected_prod"] == p_code
         if cols[i].button(
             p_label,
-            key=f"btn_{p_code}",
+            key=f"prod_{p_code}",
             type="primary" if is_active else "secondary",
             use_container_width=True,
         ):
@@ -230,26 +241,26 @@ try:
         '<style>'
         'body { margin: 0; padding: 2px 0 12px 0; background: transparent; '
         'font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2D2620; }'
-        '.stats { display: grid; grid-template-columns: 1.25fr 0.9fr 0.85fr; gap: 8px; margin-top: 8px; margin-bottom: 14px; }'
-        '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 11px 6px; '
-        'text-align: center; box-shadow: 0 3px 10px rgba(90, 72, 52, 0.05); }'
-        '.stat-k { font-size: 0.7rem; color: #8A7A68; font-weight: 700; margin-bottom: 4px; }'
-        '.stat-v { font-size: 0.88rem; font-weight: 800; color: #2D2620; line-height: 1.25; word-break: keep-all; }'
+        '.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; margin-bottom: 12px; }'
+        '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 10px 6px; '
+        'text-align: center; box-shadow: 0 3px 10px rgba(90, 72, 52, 0.05); min-width: 0; }'
+        '.stat-k { font-size: 0.68rem; color: #8A7A68; font-weight: 700; margin-bottom: 4px; }'
+        '.stat-v { font-size: 0.84rem; font-weight: 800; color: #2D2620; line-height: 1.25; word-break: keep-all; }'
         '.stat-v.hot { color: #D96B43; }'
-        '.card { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 18px; padding: 13px 14px; '
+        '.card { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 18px; padding: 12px 13px; '
         'margin-bottom: 10px; display: flex; align-items: center; gap: 10px; '
         'box-shadow: 0 4px 12px rgba(90, 72, 52, 0.05); }'
-        '.rank { width: 30px; min-width: 30px; text-align: center; font-size: 1.2rem; font-weight: 800; color: #7C6D5C; }'
+        '.rank { width: 28px; min-width: 28px; text-align: center; font-size: 1.15rem; font-weight: 800; color: #7C6D5C; }'
         '.info { flex: 1; min-width: 0; }'
-        '.name { font-size: 0.95rem; font-weight: 800; color: #2D2620; margin-bottom: 5px; '
+        '.name { font-size: 0.92rem; font-weight: 800; color: #2D2620; margin-bottom: 5px; '
         'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }'
-        '.badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; '
+        '.badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; '
         'border-radius: 999px; border: 1px solid transparent; }'
         '.right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }'
-        '.price { font-size: 1rem; font-weight: 800; color: #D96B43; }'
-        '.unit { font-size: 0.72rem; font-weight: 600; color: #C4785B; }'
+        '.price { font-size: 0.98rem; font-weight: 800; color: #D96B43; }'
+        '.unit { font-size: 0.7rem; font-weight: 600; color: #C4785B; }'
         '.map-link { display: inline-block; text-decoration: none; background: #F5EFE6; color: #483C2F; '
-        'border: 1px solid #E2D6C3; border-radius: 999px; padding: 4px 9px; font-size: 0.72rem; font-weight: 700; }'
+        'border: 1px solid #E2D6C3; border-radius: 999px; padding: 4px 9px; font-size: 0.7rem; font-weight: 700; }'
         '</style>'
         f'<div class="stats">'
         f'<div class="stat"><div class="stat-k">🏆 최저가 주유소</div><div class="stat-v">{min_name}</div></div>'
@@ -259,7 +270,7 @@ try:
         + "".join(cards_parts)
     )
 
-    estimated_height = 110 + len(df) * 85
+    estimated_height = 110 + len(df) * 84
     st.components.v1.html(full_ui_html, height=estimated_height, scrolling=False)
 
     if st.button("🔄 정보 새로고침", use_container_width=True):
