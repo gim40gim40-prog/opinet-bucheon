@@ -81,35 +81,28 @@ if not api_key:
 st.markdown(
     "<style>"
     ".stApp { background-color: #FAF7F2; color: #2D2620; }"
-    ".block-container { padding-top: 0.9rem; padding-bottom: 2rem; max-width: 520px; }"
-    ".prod-grid-anchor + div [data-testid='stHorizontalBlock'] {"
-    "  display: grid !important;"
-    "  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;"
-    "  gap: 5px !important;"
-    "  width: 100% !important;"
+    ".block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 520px; }"
+    ".prod-bar {"
+    "  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));"
+    "  gap: 6px; margin: 10px 0 12px 0;"
     "}"
-    ".prod-grid-anchor + div [data-testid='stHorizontalBlock'] > div {"
-    "  width: 100% !important; min-width: 0 !important; flex: none !important;"
+    ".prod-btn {"
+    "  display: flex; align-items: center; justify-content: center;"
+    "  height: 36px; padding: 0 4px; border-radius: 999px;"
+    "  font-size: 12px; font-weight: 700; text-decoration: none !important;"
+    "  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"
+    "  background: #FFFFFF; color: #4A3E31 !important; border: 1px solid #E2D8C8;"
+    "  box-shadow: 0 2px 6px rgba(90, 72, 52, 0.04);"
     "}"
-    "[class*='st-key-prod_'] button, [class*='st-key-prod_'] [data-testid='stBaseButton'] {"
-    "  width: 100% !important; min-width: 0 !important; max-width: 100% !important;"
-    "  height: 34px !important; min-height: 34px !important;"
-    "  padding: 0 4px !important; margin: 0 !important;"
-    "  font-size: 11.5px !important; line-height: 1 !important; letter-spacing: -0.4px !important;"
-    "  border-radius: 999px !important; white-space: nowrap !important;"
-    "  overflow: hidden !important; text-overflow: ellipsis !important;"
+    ".prod-btn.active {"
+    "  background: #D96B43; color: #FFFFFF !important; border-color: #D96B43;"
     "}"
     "div.stButton > button {"
     "  background-color: #FFFFFF; color: #4A3E31; border: 1px solid #E2D8C8;"
     "  border-radius: 14px; font-weight: 700;"
     "}"
-    "div.stButton > button[kind='primary'] {"
-    "  background-color: #D96B43; color: #FFFFFF; border-color: #D96B43;"
-    "}"
     "@media (max-width: 380px) {"
-    "  [class*='st-key-prod_'] button, [class*='st-key-prod_'] [data-testid='stBaseButton'] {"
-    "    font-size: 10.5px !important; padding: 0 2px !important; letter-spacing: -0.6px !important;"
-    "  }"
+    "  .prod-btn { font-size: 11px; padding: 0 2px; letter-spacing: -0.4px; }"
     "}"
     "</style>",
     unsafe_allow_html=True,
@@ -169,35 +162,30 @@ def fetch_stations(api_code: str, area_code: str, product_code: str, limit: int)
 
 
 try:
+    valid_codes = {code for code, _ in PROD_OPTIONS}
+    query_prod = str(st.query_params.get("prod", "B034")).strip()
+    current_prod_code = query_prod if query_prod in valid_codes else "B034"
+    current_prod_name = PROD_FULL_NAMES[current_prod_code]
+
     now_str = get_kst_now_str()
     st.markdown(
-        "<div style='margin-top:2px;margin-bottom:8px;'>"
-        "<h2 style='margin:0;font-size:1.35rem;color:#2D2620;font-weight:800;'>⛽ 부천시 주유소 최저가</h2>"
-        "<div style='font-size:0.76rem;color:#7A6754;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>"
+        "<div style='padding:4px 0 6px 0;'>"
+        "<div style='font-size:1.38rem;line-height:1.45;color:#2D2620;font-weight:800;letter-spacing:-0.3px;'>⛽ 부천시 주유소 최저가</div>"
+        "<div style='font-size:0.76rem;line-height:1.4;color:#7A6754;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>"
         f"<span>📅 조회 기준: {html.escape(now_str)}</span>"
-        "<span style='background:#E2ECE5;color:#1E6B38;padding:2px 6px;border-radius:6px;font-weight:700;font-size:0.68rem;'>🔒 API 인증됨</span>"
+        "<span style='background:#E2ECE5;color:#1E6B38;padding:2px 7px;border-radius:6px;font-weight:700;font-size:0.68rem;'>🔒 API 인증됨</span>"
         "</div></div>",
         unsafe_allow_html=True,
     )
 
-    if "selected_prod" not in st.session_state:
-        st.session_state["selected_prod"] = "B034"
-
-    st.markdown('<div class="prod-grid-anchor"></div>', unsafe_allow_html=True)
-    cols = st.columns(4, gap="small")
-    for i, (p_code, p_label) in enumerate(PROD_OPTIONS):
-        is_active = st.session_state["selected_prod"] == p_code
-        if cols[i].button(
-            p_label,
-            key=f"prod_{p_code}",
-            type="primary" if is_active else "secondary",
-            use_container_width=True,
-        ):
-            st.session_state["selected_prod"] = p_code
-            st.rerun()
-
-    current_prod_code = st.session_state["selected_prod"]
-    current_prod_name = PROD_FULL_NAMES[current_prod_code]
+    prod_links = []
+    for p_code, p_label in PROD_OPTIONS:
+        active_cls = " active" if p_code == current_prod_code else ""
+        href = f"?prod={urllib.parse.quote(p_code)}"
+        prod_links.append(
+            f'<a class="prod-btn{active_cls}" href="{href}" target="_self">{html.escape(p_label)}</a>'
+        )
+    st.markdown(f'<div class="prod-bar">{"".join(prod_links)}</div>', unsafe_allow_html=True)
 
     sigun_code, sigun_name = find_bucheon_sigun_code(api_key)
     df = fetch_stations(api_key, sigun_code, current_prod_code, limit=15)
@@ -240,7 +228,7 @@ try:
         '<style>'
         'body { margin: 0; padding: 2px 0 12px 0; background: transparent; '
         'font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2D2620; }'
-        '.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; margin-bottom: 12px; }'
+        '.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; margin-bottom: 12px; }'
         '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 10px 6px; '
         'text-align: center; box-shadow: 0 3px 10px rgba(90, 72, 52, 0.05); min-width: 0; }'
         '.stat-k { font-size: 0.68rem; color: #8A7A68; font-weight: 700; margin-bottom: 4px; }'
