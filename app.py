@@ -1,3 +1,4 @@
+import datetime
 import html
 import os
 import urllib.parse
@@ -38,12 +39,12 @@ BRAND_BADGE = {
     "농협알뜰": ("#EBF3E4", "#3B611F", "#C5DBA8"),
 }
 
-PROD_MAP = {
-    "B034": "고급휘발유",
-    "B027": "보통휘발유",
-    "D047": "자동차경유",
-    "K015": "자동차부탄(LPG)",
-}
+PROD_OPTIONS = [
+    ("B027", "보통휘발유"),
+    ("B034", "고급휘발유"),
+    ("D047", "자동차경유"),
+    ("K015", "LPG(부탄)"),
+]
 
 
 def get_saved_api_key() -> str:
@@ -55,26 +56,10 @@ def get_saved_api_key() -> str:
     return os.getenv("OPINET_API_KEY", "").strip()
 
 
-saved_key = get_saved_api_key()
-
-with st.sidebar:
-    st.header("조회 설정")
-    api_key = st.text_input(
-        "오피넷 API 키",
-        value=saved_key,
-        type="password",
-    ).strip()
-
-    prodcd = st.selectbox(
-        "유종",
-        options=list(PROD_MAP.keys()),
-        format_func=lambda x: PROD_MAP[x],
-        index=0,
-    )
-    cnt = st.slider("표시할 주유소 수(최저가순)", min_value=5, max_value=20, value=15)
+api_key = get_saved_api_key()
 
 if not api_key:
-    st.info("왼쪽 사이드바(`>>`)에서 오피넷 API 키를 입력해 주세요.")
+    st.error("🔑 API 키가 설정되지 않았습니다. Streamlit Secrets에 OPINET_API_KEY를 추가해 주세요.")
     st.stop()
 
 
@@ -131,20 +116,52 @@ def fetch_stations(api_code: str, area_code: str, product_code: str, limit: int)
 
 
 try:
+    # 1. 상단 타이틀 및 조회 일시 표시
+    now_str = datetime.datetime.now().strftime("%Y년 %m월 %d일 %H:%M")
+    st.markdown(
+        f"""
+        <div style="margin-top: 5px; margin-bottom: 2px;">
+            <h2 style="margin: 0; font-size: 1.5rem; color: #2D2620; font-weight: 800;">⛽ 부천시 주유소 최저가</h2>
+            <div style="font-size: 0.78rem; color: #7A6754; margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+                <span>📅 조회 기준: {now_str}</span>
+                <span style="background: #E2ECE5; color: #1E6B38; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.7rem;">🔒 API인증됨</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 2. 유종 선택 버튼 (가로형 탭 버튼)
+    # 현재 선택된 유종 상태 관리
+    if "selected_prod" not in st.session_state:
+        st.session_state["selected_prod"] = "B027"  # 기본: 보통휘발유
+
+    cols = st.columns(4)
+    for i, (p_code, p_name) in enumerate(PROD_OPTIONS):
+        is_active = st.session_state["selected_prod"] == p_code
+        btn_label = f"✨ {p_name}" if is_active else p_name
+        btn_type = "primary" if is_active else "secondary"
+
+        if cols[i].button(btn_label, key=f"btn_{p_code}", type=btn_type, use_container_width=True):
+            st.session_state["selected_prod"] = p_code
+            st.rerun()
+
+    current_prod_code = st.session_state["selected_prod"]
+    current_prod_name = dict(PROD_OPTIONS)[current_prod_code]
+
+    # 데이터 호출
     sigun_code, sigun_name = find_bucheon_sigun_code(api_key)
-    df = fetch_stations(api_key, sigun_code, prodcd, cnt)
-    prod_name = PROD_MAP[prodcd]
+    df = fetch_stations(api_key, sigun_code, current_prod_code, limit=15)
 
     if df.empty:
-        st.warning(f"{sigun_name}({sigun_code}) 조건으로 조회된 주유소 데이터가 없습니다.")
+        st.warning(f"조회된 {current_prod_name} 데이터가 없습니다.")
         st.stop()
 
-    hero_title = html.escape(f"⛽ {sigun_name} {prod_name} 최저가")
-    hero_sub = html.escape(f"{sigun_name} ({sigun_code}) · {prod_name} · 최저가순 {len(df)}곳")
     min_name = html.escape(str(df.iloc[0]["주유소명"]))
     min_price = html.escape(f"{int(df['가격(원/L)'].min()):,}원")
     avg_price = html.escape(f"{df['가격(원/L)'].mean():,.1f}원")
 
+    # 3. 요약 지표 (3칸 가로 정렬)
     cards_parts = []
     for idx, row in df.iterrows():
         rank = idx + 1
@@ -173,18 +190,13 @@ try:
 
     full_ui_html = (
         '<style>'
-        'body { margin: 0; padding: 4px 2px 12px 2px; background: transparent; '
+        'body { margin: 0; padding: 2px 0 12px 0; background: transparent; '
         'font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #2D2620; }'
-        '.hero { background: linear-gradient(135deg, #FCEAD2 0%, #F7DFC0 100%); '
-        'border: 1px solid #EED4B2; border-radius: 20px; padding: 16px 18px; margin-bottom: 12px; '
-        'box-shadow: 0 4px 12px rgba(120, 92, 58, 0.08); }'
-        '.hero h1 { margin: 0 0 4px 0; font-size: 1.25rem; line-height: 1.3; color: #3A2E23; word-break: keep-all; }'
-        '.hero p { margin: 0; font-size: 0.8rem; color: #786552; }'
-        '.stats { display: grid; grid-template-columns: 1.2fr 0.9fr 0.9fr; gap: 8px; margin-bottom: 14px; }'
-        '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 11px 8px; '
+        '.stats { display: grid; grid-template-columns: 1.25fr 0.9fr 0.85fr; gap: 8px; margin-top: 12px; margin-bottom: 14px; }'
+        '.stat { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 16px; padding: 11px 6px; '
         'text-align: center; box-shadow: 0 3px 10px rgba(90, 72, 52, 0.05); }'
         '.stat-k { font-size: 0.7rem; color: #8A7A68; font-weight: 700; margin-bottom: 4px; }'
-        '.stat-v { font-size: 0.92rem; font-weight: 800; color: #2D2620; line-height: 1.25; word-break: keep-all; }'
+        '.stat-v { font-size: 0.88rem; font-weight: 800; color: #2D2620; line-height: 1.25; word-break: keep-all; }'
         '.stat-v.hot { color: #D96B43; }'
         '.card { background: #FFFFFF; border: 1px solid #EDE5D8; border-radius: 18px; padding: 13px 14px; '
         'margin-bottom: 10px; display: flex; align-items: center; gap: 10px; '
@@ -201,7 +213,6 @@ try:
         '.map-link { display: inline-block; text-decoration: none; background: #F5EFE6; color: #483C2F; '
         'border: 1px solid #E2D6C3; border-radius: 999px; padding: 4px 9px; font-size: 0.72rem; font-weight: 700; }'
         '</style>'
-        f'<div class="hero"><h1>{hero_title}</h1><p>{hero_sub}</p></div>'
         f'<div class="stats">'
         f'<div class="stat"><div class="stat-k">🏆 최저가 주유소</div><div class="stat-v">{min_name}</div></div>'
         f'<div class="stat"><div class="stat-k">💰 최저 가격</div><div class="stat-v hot">{min_price}</div></div>'
@@ -210,7 +221,7 @@ try:
         + "".join(cards_parts)
     )
 
-    estimated_height = 240 + len(df) * 86
+    estimated_height = 110 + len(df) * 85
     st.components.v1.html(full_ui_html, height=estimated_height, scrolling=False)
 
     if st.button("🔄 정보 새로고침", use_container_width=True):
