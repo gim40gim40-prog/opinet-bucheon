@@ -82,7 +82,6 @@ st.markdown(
     "<style>"
     ".stApp { background-color: #FAF7F2; color: #2D2620; }"
     ".block-container { padding-top: 0.9rem; padding-bottom: 2rem; max-width: 520px; }"
-    /* 유종 4버튼: 모바일에서도 4등분 한 줄 고정 */
     ".prod-grid-anchor + div [data-testid='stHorizontalBlock'] {"
     "  display: grid !important;"
     "  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;"
